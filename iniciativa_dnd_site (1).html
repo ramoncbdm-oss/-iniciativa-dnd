@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17110e">
+<title>Iniciativa D&D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:#17110e;color:#ead9b5;font-family:Georgia,serif}
+main{max-width:760px;margin:0 auto}
+h1{text-align:center;color:#e5bd76;font-size:clamp(25px,6vw,36px);margin:12px 0 18px;text-shadow:0 2px 8px #000}
+h2{color:#dfb66e;font-size:20px;margin:0 0 12px}
+.box{background:#241a15;border:1px solid #765638;border-radius:8px;padding:15px;margin:12px 0;box-shadow:0 4px 14px #0006}
+label{display:block;margin:10px 0 5px;color:#cbb58e}
+input{width:100%;padding:13px;background:#120e0c;color:#fff0d0;border:1px solid #8a6a43;border-radius:5px;font-size:18px}
+button{width:100%;;padding:16px;margin:6px 0;background:#704820;color:#fff0d0;border:2px solid #c39a59;border-radius:6px;font-weight:bold;font-size:17px;cursor:pointer}
+button:active{background:#986328}
+button:disabled{opacity:.45;cursor:default}
+#currentPanel{text-align:center;background:linear-gradient(145deg,#49331d,#24170f);border:2px solid #c39a59;padding:18px 12px;border-radius:8px;margin:12px 0}
+#currentLabel{color:#d9bd8c;font-size:15px;letter-spacing:2px;text-transform:uppercase}
+#currentName{font-size:clamp(32px,9vw,54px);line-height:1.12;color:#ffe0a0;font-weight:bold;overflow-wrap:anywhere;margin:12px 0;text-shadow:0 3px 12px #000}
+#currentValue{font-size:17px;color:#e5bd76}
+#status{text-align:center;color:#f0c779;padding:7px}
+#next{padding:22px 8px;font-size:22px;background:#986328}
+.item{background:#1a130f;border:1px solid #60472e;padding:12px;margin:8px 0;border-radius:5px;min-height:58px}
+.item.active{background:#49331d;border:2px solid #e0b76d}
+.itemName{font-size:19px;font-weight:bold}
+.score{float:right;color:#e5bd76;font-size:21px}
+.small{width:auto;padding:8px 12px;font-size:13px;margin-top:10px}
+#round{text-align:center;font-size:18px;color:#e5bd76;padding:8px}
+.empty{text-align:center;color:#cbb58e;padding:12px}
+@media(min-width:600px){body{padding:24px}.box{padding:20px}}
+</style>
+<script>
+var people=[];
+var turn=0;
+var roundNo=1;
+var serialNo=1;
+function byId(id){return document.getElementById(id);}
+function safeText(s){
+ s=String(s);
+ s=s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+ return s;
+}
+function redraw(){
+ var i,output="";
+ if(people.length===0){
+  byId("list").innerHTML="<div class='empty'>Nenhum personagem adicionado.</div>";
+  byId("status").innerHTML="Adicione os combatentes para começar.";
+  byId("currentName").innerHTML="Aguardando combatentes";
+  byId("currentValue").innerHTML="";
+  byId("next").disabled=true;
+ }else{
+  if(turn>=people.length){turn=0;}
+  byId("next").disabled=false;
+  byId("status").innerHTML="É a vez de:";
+  byId("currentName").innerHTML=safeText(people[turn].name);
+  byId("currentValue").innerHTML="Iniciativa: "+people[turn].value;
+  for(i=0;i<people.length;i++){
+   output+="<div class='item"+(i===turn?" active":"")+"'>";
+   output+="<span class='itemName'>"+(i===turn?"&#9658; ":"")+safeText(people[i].name)+"</span>";
+   output+="<span class='score'>"+people[i].value+"</span><div style='clear:both'></div>";
+   output+="<button class='small' type='button' onclick='removePerson("+people[i].id+")'>REMOVER</button>";
+   output+="</div>";
+  }
+  byId("list").innerHTML=output;
+ }
+ byId("round").innerHTML="Rodada: "+roundNo;
+}
+function addPerson(){
+ var name=byId("name").value.replace(/^\s+|\s+$/g,"");
+ var valueText=byId("value").value;
+ var value,i,j,temp;
+ if(name===""){alert("Digite o nome do personagem.");return false;}
+ if(valueText===""||isNaN(Number(valueText))){alert("Digite um valor de iniciativa válido.");return false;}
+ value=Number(valueText);
+ people[people.length]={id:serialNo,name:name,value:value,order:serialNo};
+ serialNo++;
+ for(i=0;i<people.length;i++){
+  for(j=i+1;j<people.length;j++){
+   if(people[j].value>people[i].value){temp=people[i];people[i]=people[j];people[j]=temp;}
+  }
+ }
+ turn=0;
+ byId("name").value="";
+ byId("value").value="";
+ redraw();
+ byId("name").focus();
+ return false;
+}
+function nextTurn(){
+ if(people.length===0){return false;}
+ turn++;
+ if(turn>=people.length){turn=0;roundNo++;}
+ redraw();
+ return false;
+}
+function removePerson(id){
+ var oldId=-1,i;
+ if(people.length>0){oldId=people[turn].id;}
+ for(i=0;i<people.length;i++){if(people[i].id===id){people.splice(i,1);break;}}
+ turn=0;
+ for(i=0;i<people.length;i++){if(people[i].id===oldId){turn=i;break;}}
+ if(people.length===0){roundNo=1;}
+ redraw();
+ return false;
+}
+function resetCombat(){
+ if(people.length>0&&!confirm("Apagar todos os personagens e iniciar outro combate?")){return false;}
+ people=[];
+ turn=0;roundNo=1;serialNo=1;
+ redraw();
+ return false;
+}
+</script>
+</head>
+<body>
+<main>
+<h1>⚔ INICIATIVA D&amp;D ⚔</h1>
+<div class="box">
+<h2>Adicionar personagem</h2>
+<label for="name">Nome do personagem ou monstro</label>
+<input id="name" type="text" placeholder="Ex.: Aragorn">
+<label for="value">Valor da iniciativa</label>
+<input id="value" type="number" inputmode="numeric" placeholder="Ex.: 18">
+<button type="button" onclick="addPerson()">＋ ADICIONAR PERSONAGEM</button>
+</div>
+<div class="box">
+<h2>Turno de combate</h2>
+<div id="currentPanel">
+ <div id="currentLabel">É a vez de:</div>
+ <div id="currentName">Aguardando combatentes</div>
+ <div id="currentValue"></div>
+</div>
+<button id="next" type="button" onclick="nextTurn()" disabled>PRÓXIMO TURNO ›</button>
+<div id="round">Rodada: 1</div>
+</div>
+<div class="box">
+<h2>Ordem de iniciativa</h2>
+<div id="list" class="empty">Nenhum personagem adicionado.</div>
+</div>
+<div class="box">
+<button type="button" onclick="resetCombat()">NOVO COMBATE / REINICIAR</button>
+</div>
+</main>
+<script>redraw();</script>
+</body>
+</html>
